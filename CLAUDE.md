@@ -11,7 +11,7 @@ Copies a note, heading or block as an https LinkOpen link (`https://linkopen.app
 
 ## Rules
 
-- `src/codec.js` is a copy of `utils/codec.js` in github.com/inlife/linkopen. Keep the two identical. Never change its dictionary: existing links depend on it.
+- Links are made by the `linkopen` package (`packages/core` in github.com/inlife/linkopen-integrations), so they're the same as the site's. Don't build them here.
 - The plugin makes no network requests. Keep it that way, or update the README's Privacy section, which Obsidian's developer policies require.
 - Never edit the version in `manifest.json`, `package.json` or `versions.json` by hand. `npm version` updates all three.
 

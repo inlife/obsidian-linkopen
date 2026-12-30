@@ -59,7 +59,7 @@ The link names a vault and a note. It opens the note for someone who has Obsidia
 
 - The note link follows [Obsidian's URI format](https://obsidian.md/help/Extending+Obsidian/Obsidian+URI): `obsidian://open?vault=<vault>&file=<path without .md>`, with values URI-encoded (spaces as `%20`, slashes as `%2F`).
 - A heading goes inside the `file` value after an encoded `#`: `file=Projects%2FRoadmap%23Q3`. A block uses an encoded `#^`: `file=Projects%2FRoadmap%23%5Eabc123`.
-- The wrapped link is `https://linkopen.app/s/<data>`, made with the same encoder as the linkopen.app converter (`src/codec.js`). If the compressed form is ever longer, the plugin uses `https://linkopen.app/<type>/<encoded link>` instead, as the site does.
+- The wrapped link is `https://linkopen.app/s/<data>`, made with the same encoder as the linkopen.app converter (the [`linkopen`](https://www.npmjs.com/package/linkopen) package). If the compressed form is ever longer, the plugin uses `https://linkopen.app/<type>/<encoded link>` instead, as the site does.
 
 ## Development
 
@@ -74,9 +74,8 @@ To try a build, copy `main.js` and `manifest.json` into `<vault>/.obsidian/plugi
 - `src/main.js`: commands, menus and copying
 - `src/settings.js`: settings and the settings tab
 - `src/links.js`: building the links, with no Obsidian imports
-- `src/codec.js`: a copy of `utils/codec.js` from the [LinkOpen site](https://github.com/inlife/linkopen). Keep it identical to that file. Its dictionary must never change, because existing links depend on it.
 
-Tests are in `test/links.test.js`. Run them with `npx vitest run`. They decode every link with `src/codec.js` to check it round-trips.
+Tests are in `test/links.test.js`. Run them with `npx vitest run`. They decode every link again, and compare links with ones linkopen.app made.
 
 ## Releasing
 

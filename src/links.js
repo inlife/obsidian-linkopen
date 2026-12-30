@@ -1,8 +1,6 @@
 // Pure link building. No imports from 'obsidian', so it can be tested in Node.
 
-import { shouldCompress } from './codec.js'
-
-export const LINKOPEN_ORIGIN = 'https://linkopen.app/'
+import { makeLink } from 'linkopen'
 
 // Link types understood by linkopen.app: '1' opens the app as soon as the page
 // loads, '0' shows a page with an "Open link" button first.
@@ -41,18 +39,15 @@ export function buildObsidianUri({ vault, path, heading, blockId }) {
     return 'obsidian://open?vault=' + encodeURIComponent(vault) + '&file=' + encodeURIComponent(file)
 }
 
-// Wraps any URI the same way the site does: https://linkopen.app/s/<compressed>
+// Wraps any URI the same way the site does (the linkopen package): https://linkopen.app/s/<compressed>
 // when that is shorter, otherwise the legacy https://linkopen.app/<type>/<encoded>.
 export function toLinkOpenUrl(uri, type) {
     if (type !== '0' && type !== '1') throw new Error('Link type must be "0" or "1"')
 
-    const { compressed, legacy, useCompression } = shouldCompress(uri, type)
-    if (useCompression) return LINKOPEN_ORIGIN + 's/' + compressed
-
-    // encodeURIComponent leaves ( and ) as they are, and they can end a Markdown
-    // link early. The site decodes the path with decodeURIComponent, so %28 and
-    // %29 come back as ( and ).
-    return LINKOPEN_ORIGIN + legacy.replaceAll('(', '%28').replaceAll(')', '%29')
+    // A legacy link keeps ( and ) as they are, and they can end a Markdown link
+    // early. The site decodes the path with decodeURIComponent, so %28 and %29
+    // come back as ( and ). A compressed link has neither.
+    return makeLink(uri, { auto: type === '1' }).replaceAll('(', '%28').replaceAll(')', '%29')
 }
 
 // Backslashes and square brackets would end or break the [label] part.

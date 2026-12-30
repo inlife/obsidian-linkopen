@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { existsSync, readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { decodeLink } from 'linkopen'
+import vectors from 'linkopen/vectors.json'
 import {
-    LINKOPEN_ORIGIN,
     buildLink,
     buildObsidianUri,
     escapeLinkText,
@@ -11,23 +10,10 @@ import {
     toLinkOpenUrl,
 } from '../src/links.js'
 
-// Links must decode with the site's own codec (utils/codec.js in the LinkOpen
-// repo). If this folder is used on its own, outside that repo, the vendored copy
-// stands in for it.
-const siteCodecUrl = new URL('../../../utils/codec.js', import.meta.url)
-const hasSiteCodec = existsSync(fileURLToPath(siteCodecUrl))
-const siteCodec = hasSiteCodec
-    ? await import(/* @vite-ignore */ siteCodecUrl.href)
-    : await import('../src/codec.js')
-
-// Reads a LinkOpen link the way the site does: /s/<data> through the codec,
-// /<type>/<encoded> through decodeURIComponent (app/[type]/[url]/page.js).
+// Reads a LinkOpen link the way the site does
 function decodeWithSite(link) {
-    expect(link.startsWith(LINKOPEN_ORIGIN)).toBe(true)
-    const path = link.slice(LINKOPEN_ORIGIN.length)
-    if (path.startsWith('s/')) return siteCodec.decode(path.slice(2))
-    const slash = path.indexOf('/')
-    return { type: path.slice(0, slash), url: decodeURIComponent(path.slice(slash + 1)) }
+    const { url, auto } = decodeLink(link)
+    return { url, type: auto ? '1' : '0' }
 }
 
 // Links get pasted into Markdown, chat and email, so they must not contain
@@ -154,22 +140,19 @@ describe('toLinkOpenUrl decodes with the site codec', () => {
                 const link = toLinkOpenUrl(c.uri, type)
                 expect(link).toMatch(SAFE_LINK)
                 expect(decodeWithSite(link)).toEqual({ url: c.uri, type })
-
-                // Same choice and same output as the site
-                const site = siteCodec.shouldCompress(c.uri, type)
-                if (site.useCompression) {
-                    expect(link).toBe(LINKOPEN_ORIGIN + 's/' + site.compressed)
-                } else {
-                    expect(link.startsWith(LINKOPEN_ORIGIN + type + '/')).toBe(true)
-                }
             })
         }
     }
 
+    // vectors.json holds links that linkopen.app made
+    it.each(vectors.vectors.filter(v => v.url.startsWith('obsidian:')))('makes the same link as the site: $url', (v) => {
+        const encodeParens = link => link.replaceAll('(', '%28').replaceAll(')', '%29')
+        expect(toLinkOpenUrl(v.url, '1')).toBe(encodeParens(v.auto))
+        expect(toLinkOpenUrl(v.url, '0')).toBe(encodeParens(v.manual))
+    })
+
     it('uses the legacy path when it is shorter, with parentheses encoded', () => {
         const uri = 'x:(a)'
-        expect(siteCodec.shouldCompress(uri, '1').useCompression).toBe(false)
-
         const link = toLinkOpenUrl(uri, '1')
         expect(link).toBe('https://linkopen.app/1/x%3A%28a%29')
         expect(link).toMatch(SAFE_LINK)
@@ -319,15 +302,5 @@ describe('parseLineTarget', () => {
         ['text ^abc more text'],
     ])('nothing: %j', (line) => {
         expect(parseLineTarget(line)).toBeNull()
-    })
-})
-
-describe('vendored codec', () => {
-    it.skipIf(!hasSiteCodec)('matches the site codec below the header comment', () => {
-        const site = readFileSync(siteCodecUrl, 'utf8')
-        const vendored = readFileSync(new URL('../src/codec.js', import.meta.url), 'utf8')
-        const body = vendored.replace(/^(\/\/.*\n)+\n/, '')
-        expect(body).not.toBe(vendored)
-        expect(body).toBe(site)
     })
 })
